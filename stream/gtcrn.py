@@ -7,7 +7,6 @@ import numpy as np
 import torch.nn as nn
 from einops import rearrange
 
-
 class ERB(nn.Module):
     def __init__(self, erb_subband_1, erb_subband_2, nfft=512, high_lim=8000, fs=16000):
         super().__init__()
