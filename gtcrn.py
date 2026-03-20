@@ -323,21 +323,28 @@ if __name__ == "__main__":
 
     """complexity count"""
     from ptflops import get_model_complexity_info
+
+    # 根据输入形状[257,63,2]判断这是处理STFT频谱的模型，257 = 512/2 + 1(单边频谱),63:时间帧数,2:实部和虚部两部分组成(复数分为两个实数通道)
     flops, params = get_model_complexity_info(model, (257, 63, 2), as_strings=True,
                                            print_per_layer_stat=True, verbose=True)
     print(flops, params)
 
     """causality check"""
-    a = torch.randn(1, 16000)
-    b = torch.randn(1, 16000)
-    c = torch.randn(1, 16000)
+    a = torch.randn(1, 16000) # 前部音频
+    b = torch.randn(1, 16000) # 后部音频——1
+    c = torch.randn(1, 16000) # 后部音频——2
+    # 创建两个相似音频（将上面三端音频组成不同的两段）
     x1 = torch.cat([a, b], dim=1)
     x2 = torch.cat([a, c], dim=1)
-    
-    x1 = torch.stft(x1, 512, 256, 512, torch.hann_window(512).pow(0.5), return_complex=False)
-    x2 = torch.stft(x2, 512, 256, 512, torch.hann_window(512).pow(0.5), return_complex=False)
-    y1 = model(x1)[0]
-    y2 = model(x2)[0]
+
+    # n_fft: FFT大小；hop_length: 帧移（50%重叠）；win_len:窗口长度;       平方根汉宁窗  ;                    是否返回复数频谱
+    spec1_complex = torch.stft(x1, 512, 256, 512, torch.hann_window(512).pow(0.5), return_complex=False)
+    spec2_complex = torch.stft(x2, 512, 256, 512, torch.hann_window(512).pow(0.5), return_complex=False)
+    print(spec1_complex.shape)
+    y1 = model(spec1_complex)[0]
+    y2 = model(spec2_complex)[0]
+
+    # print(x2[0].shape)
     y1 = torch.istft(y1, 512, 256, 512, torch.hann_window(512).pow(0.5), return_complex=False)
     y2 = torch.istft(y2, 512, 256, 512, torch.hann_window(512).pow(0.5), return_complex=False)
     
