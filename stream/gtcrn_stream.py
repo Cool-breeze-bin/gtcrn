@@ -367,12 +367,13 @@ if __name__ == "__main__":
     
     """Streaming Conversion"""
     ### offline inference
-    x = torch.from_numpy(sf.read('test_wavs/mix.wav', dtype='float32')[0])
+    x = torch.from_numpy(sf.read('test_wavs/ManA_NMAX155_speaker_m.wav', dtype='float32')[0])
     x = torch.stft(x, 512, 256, 512, torch.hann_window(512).pow(0.5), return_complex=False)[None]
     with torch.no_grad():
         y = model(x)
-    y = torch.istft(y, 512, 256, 512, torch.hann_window(512).pow(0.5)).detach().cpu().numpy()
-    sf.write('test_wavs/enh.wav', y.squeeze(), 16000)
+
+    y = torch.istft(torch.view_as_complex(y.contiguous()), 512, 256, 512, torch.hann_window(512).pow(0.5)).detach().cpu().numpy()
+    sf.write('test_wavs/enh_1_m.wav', y.squeeze(), 16000)
     
     ### online (streaming) inference
     conv_cache = torch.zeros(2, 1, 16, 16, 33).to(device)
